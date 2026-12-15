@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fueltracker
+      POSTGRES_USER: fuel
+      POSTGRES_PASSWORD: fuelpass
+    volumes:
+      - fueltracker_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fuel -d fueltracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://fuel:fuelpass@db:5432/fueltracker
+      SECRET_KEY: change-this-secret-before-deployment
+      TOKEN_EXPIRE_HOURS: 72
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  fueltracker_pgdata:
